@@ -21,6 +21,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BookOpen,
+  RotateCcw,
 } from "lucide-react";
 import { PageHeader, Panel, SectionHeader, StatCard, ProgressBar, Tag, EmptyState } from "@/components/common/ui";
 import { useLocal } from "@/lib/use-local";
@@ -38,6 +39,7 @@ import {
   getDefaultHistorySeed,
   getOffsetDateKey,
   sanitizeHistoryLogs,
+  cloneGoalsForToday,
 } from "@/lib/daily-history";
 
 import { toast } from "sonner";
@@ -49,7 +51,7 @@ export const Route = createFileRoute("/history")({
 
 function HistoryPage() {
   const [dailyHistory, setDailyHistory] = useLocal<DailyHistoryMap>("daily-history-logs", {});
-  const [goals] = useLocal<DailyGoalItem[]>("goals", []);
+  const [goals, setGoals] = useLocal<DailyGoalItem[]>("goals", []);
   const [searchQuery, setSearchQuery] = useState("");
   const [filterMode, setFilterMode] = useState<"all" | "completed" | "yesterday" | "recent">("all");
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
@@ -68,14 +70,16 @@ function HistoryPage() {
   const [pastFocusMins, setPastFocusMins] = useState(60);
   const [pastNotesInput, setPastNotesInput] = useState("");
 
+  const [dailyPlanDate, setDailyPlanDate] = useLocal<string>("daily-plan-date", "");
+
   const activeHistory: DailyHistoryMap = useMemo(() => {
-    return sanitizeHistoryLogs(dailyHistory || {}, { removePastDays: true });
+    return sanitizeHistoryLogs(dailyHistory || {}, { removePastDays: false });
   }, [dailyHistory]);
 
-  // Ensure local state and storage are cleaned if any legacy entries remain
+  // Ensure legacy mock entries are cleaned without purging real user days
   useEffect(() => {
     if (dailyHistory && Object.keys(dailyHistory).length > 0) {
-      const sanitized = sanitizeHistoryLogs(dailyHistory, { removePastDays: true });
+      const sanitized = sanitizeHistoryLogs(dailyHistory, { removePastDays: false });
       if (Object.keys(sanitized).length !== Object.keys(dailyHistory).length) {
         setDailyHistory(sanitized);
       }
@@ -136,6 +140,25 @@ function HistoryPage() {
       return true;
     });
   }, [sortedDates, activeHistory, filterMode, searchQuery]);
+
+  const handleApplyPlanToToday = (log: DailyLog, onlyIncomplete: boolean = false) => {
+    if (!log.goals || log.goals.length === 0) {
+      toast.info("No goals in this log to apply.");
+      return;
+    }
+    const cloned = cloneGoalsForToday(log.goals, { onlyIncomplete });
+    if (cloned.length === 0) {
+      toast.info("No incomplete goals to carry over from this day.");
+      return;
+    }
+    setGoals(cloned);
+    setDailyPlanDate(getTodayDateKey());
+    toast.success(
+      onlyIncomplete
+        ? `Carried over ${cloned.length} incomplete goals from ${formatFriendlyDate(log.date)} to today!`
+        : `Loaded ${cloned.length} goals from ${formatFriendlyDate(log.date)} into today's plan!`
+    );
+  };
 
   const handleSaveNotes = (dateKey: string) => {
     const existing = activeHistory[dateKey];
@@ -549,7 +572,30 @@ function HistoryPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {!isCurrentToday && log.goals.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleApplyPlanToToday(log, false)}
+                          className="flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary hover:bg-primary/20 transition-colors shadow-xs"
+                          title="Apply and follow all goals from this day for today"
+                        >
+                          <RotateCcw className="size-3" />
+                          <span>Follow this plan today</span>
+                        </button>
+                        {log.goals.some((g) => !g.done) && (
+                          <button
+                            type="button"
+                            onClick={() => handleApplyPlanToToday(log, true)}
+                            className="hidden sm:flex items-center gap-1 rounded-lg border border-warning/40 bg-warning/10 px-2 py-1 text-xs font-medium text-warning hover:bg-warning/20 transition-colors"
+                            title="Carry over only unfinished goals to today"
+                          >
+                            <span>Carry over unfinished</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
                     <Link
                       to="/"
                       title="Inspect this day on Dashboard"

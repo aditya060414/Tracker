@@ -66,7 +66,7 @@ export async function fetchAllUserTrackerData(userId: string, force = false): Pr
         try {
           for (let [k, v] of Object.entries(data.data)) {
             if (k === "daily-history-logs") {
-              v = sanitizeHistoryLogs(v as any, { removePastDays: true });
+              v = sanitizeHistoryLogs(v as any, { removePastDays: false });
               data.data[k] = v;
             }
             const scopedKey = getScopedKey(userId, k);
@@ -100,6 +100,7 @@ export async function syncAllLocalDataToMongo(userId?: string): Promise<boolean>
 
   const allKnownKeys = [
     "goals",
+    "daily-plan-date",
     "daily-history-logs",
     "budget",
     "transactions",

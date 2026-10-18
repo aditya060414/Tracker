@@ -15,7 +15,7 @@ export function purgeLegacyStaticData() {
       if (!raw) return;
       try {
         const parsed = JSON.parse(raw);
-        const cleaned = sanitizeHistoryLogs(parsed, { removePastDays: true });
+        const cleaned = sanitizeHistoryLogs(parsed, { removePastDays: false });
         const cleanedStr = JSON.stringify(cleaned);
         if (cleanedStr !== raw) {
           localStorage.setItem(key, cleanedStr);

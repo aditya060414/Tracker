@@ -162,11 +162,11 @@ export function isLegacyMockLog(log: unknown): boolean {
 }
 
 /**
- * Strips legacy static mock logs and dates before today
+ * Strips legacy static mock logs without deleting real user history
  */
 export function sanitizeHistoryLogs(
   history: DailyHistoryMap | null | undefined,
-  options: { removePastDays?: boolean } = { removePastDays: true }
+  options: { removePastDays?: boolean } = { removePastDays: false }
 ): DailyHistoryMap {
   if (!history || typeof history !== "object") return {};
   const todayKey = getTodayDateKey();
@@ -175,13 +175,87 @@ export function sanitizeHistoryLogs(
   for (const [dateKey, log] of Object.entries(history)) {
     if (!log || typeof log !== "object") continue;
     if (isLegacyMockLog(log)) continue;
-    // When removePastDays is enabled, or if date is strictly before our launch date baseline, remove it
+    // When removePastDays is explicitly requested, remove dates before today
     if (options.removePastDays && dateKey < todayKey) continue;
-    if (dateKey < "2026-10-17") continue;
 
     cleaned[dateKey] = log;
   }
 
   return cleaned;
+}
+
+/**
+ * Retrieve yesterday's plan log or the most recent past plan log that contains goals
+ */
+export function getYesterdayPlanLog(history: DailyHistoryMap | null | undefined): DailyLog | null {
+  if (!history) return null;
+  const yesterdayKey = getYesterdayDateKey();
+  if (history[yesterdayKey] && history[yesterdayKey].goals && history[yesterdayKey].goals.length > 0) {
+    return history[yesterdayKey];
+  }
+
+  // Look for the most recent past date that has goals
+  const todayKey = getTodayDateKey();
+  const pastDates = Object.keys(history)
+    .filter((k) => k < todayKey && history[k]?.goals && history[k]!.goals.length > 0)
+    .sort((a, b) => b.localeCompare(a));
+
+  if (pastDates.length > 0) {
+    return history[pastDates[0]!] || null;
+  }
+  return null;
+}
+
+/**
+ * Clones goals for today's new plan, resetting done state so they can be completed today
+ */
+export function cloneGoalsForToday(
+  sourceGoals: DailyGoalItem[],
+  options: { onlyIncomplete?: boolean } = {}
+): DailyGoalItem[] {
+  let list = sourceGoals;
+  if (options.onlyIncomplete) {
+    list = list.filter((g) => !g.done);
+  }
+  return list.map((g) => ({
+    id: crypto.randomUUID(),
+    text: g.text,
+    done: false,
+    time: g.time,
+  }));
+}
+
+/**
+ * Ensures a day's plan is cleanly archived into history map
+ */
+export function archivePlanToHistory(
+  dateKey: string,
+  goals: DailyGoalItem[],
+  history: DailyHistoryMap,
+  extra?: Partial<DailyLog>
+): DailyHistoryMap {
+  const existing = history[dateKey];
+  const doneCount = goals.filter((g) => g.done).length;
+  const pct = calcPct(doneCount, goals.length);
+
+  const updatedLog: DailyLog = {
+    date: dateKey,
+    updatedAt: Date.now(),
+    goals: goals.map((g) => ({ id: g.id, text: g.text, done: g.done, time: g.time })),
+    goalsDone: doneCount,
+    goalsTotal: goals.length,
+    completionPct: pct,
+    focusMinutes: extra?.focusMinutes ?? existing?.focusMinutes ?? 0,
+    focusSessions: extra?.focusSessions ?? existing?.focusSessions ?? [],
+    specialTask: extra?.specialTask !== undefined ? extra.specialTask : existing?.specialTask,
+    challenge: extra?.challenge ?? existing?.challenge,
+    spent: extra?.spent ?? existing?.spent,
+    notes: extra?.notes ?? existing?.notes ?? "",
+  };
+
+  return {
+    ...history,
+    [dateKey]: updatedLog,
+  };
 }
 

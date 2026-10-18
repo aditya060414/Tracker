@@ -18,11 +18,22 @@ import {
   ArrowUpDown,
   Pencil,
   X,
+  RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { PageHeader, Panel, SectionHeader, ProgressBar, Tag, EmptyState } from "@/components/common/ui";
 import { useLocal } from "@/lib/use-local";
 import { pageHead } from "@/lib/meta";
 import { cn } from "@/lib/utils";
+import {
+  type DailyHistoryMap,
+  getTodayDateKey,
+  getYesterdayDateKey,
+  formatFriendlyDate,
+  getYesterdayPlanLog,
+  cloneGoalsForToday,
+  archivePlanToHistory,
+} from "@/lib/daily-history";
 
 export const Route = createFileRoute("/planning")({
   head: pageHead("Planning", "Monthly objectives, weekly outcomes, daily plans and a priority matrix."),
@@ -65,6 +76,63 @@ function Planning() {
   });
   const [milestones, setMilestones] = useLocal<Milestone[]>("planning-milestones", []);
   const [reflection, setReflection] = useLocal("planning-reflection", "");
+
+  // Everyday History & Daily Plan Integration
+  const [dailyHistory, setDailyHistory] = useLocal<DailyHistoryMap>("daily-history-logs", {});
+  const [dailyPlanDate, setDailyPlanDate] = useLocal<string>("daily-plan-date", "");
+  const [dailyPlanMenuOpen, setDailyPlanMenuOpen] = useState(false);
+  const todayKey = getTodayDateKey();
+  const yesterdayKey = getYesterdayDateKey();
+
+  const yesterdayLog = getYesterdayPlanLog(dailyHistory);
+  const isNewDayDetected = Boolean(dailyPlanDate && dailyPlanDate < todayKey);
+
+  const availableYesterdayGoals =
+    dailyPlanDate && dailyPlanDate < todayKey && goals.length > 0
+      ? goals
+      : (dailyHistory[yesterdayKey]?.goals || yesterdayLog?.goals || []);
+
+  const incompleteYesterdayCount = availableYesterdayGoals.filter((g) => !g.done).length;
+  const totalYesterdayCount = availableYesterdayGoals.length;
+
+  const handleFollowYesterdayPlan = (mode: "all" | "incomplete" = "all") => {
+    if (availableYesterdayGoals.length === 0) {
+      toast.info("No yesterday goals found to follow. You can create a new plan below!");
+      return;
+    }
+    if (dailyPlanDate && dailyPlanDate < todayKey && goals.length > 0) {
+      const archived = archivePlanToHistory(dailyPlanDate, goals, dailyHistory);
+      setDailyHistory(archived);
+    }
+    const cloned = cloneGoalsForToday(availableYesterdayGoals, { onlyIncomplete: mode === "incomplete" });
+    if (cloned.length === 0) {
+      toast.info("All yesterday goals were completed! Great job. Follow all goals or start a fresh plan.");
+      return;
+    }
+    setGoals(cloned);
+    setDailyPlanDate(todayKey);
+    setDailyPlanMenuOpen(false);
+    toast.success(
+      mode === "incomplete"
+        ? `Carried over ${cloned.length} incomplete goals from yesterday!`
+        : `Following yesterday's plan! ${cloned.length} goals reset for today.`
+    );
+  };
+
+  const handleCreateNewPlan = () => {
+    if (dailyPlanDate && dailyPlanDate < todayKey && goals.length > 0) {
+      const archived = archivePlanToHistory(dailyPlanDate, goals, dailyHistory);
+      setDailyHistory(archived);
+      toast.info("Yesterday's plan has been logged to history.");
+    } else if (goals.length > 0) {
+      const archived = archivePlanToHistory(todayKey, goals, dailyHistory);
+      setDailyHistory(archived);
+    }
+    setGoals([]);
+    setDailyPlanDate(todayKey);
+    setDailyPlanMenuOpen(false);
+    toast.success("Started fresh! Add your new daily goals below.");
+  };
 
   // Form states
   const [newObjName, setNewObjName] = useState("");
@@ -211,6 +279,9 @@ function Planning() {
   const addPlanGoal = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPlanText.trim()) return;
+    if (dailyPlanDate !== todayKey) {
+      setDailyPlanDate(todayKey);
+    }
     setGoals([
       ...goals,
       {
@@ -616,6 +687,57 @@ function Planning() {
                 <span className="text-xs text-muted-foreground font-medium">
                   {goals.filter((g) => g.done).length}/{goals.length} done
                 </span>
+
+                {/* Daily Plan Dropdown */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setDailyPlanMenuOpen(!dailyPlanMenuOpen)}
+                    className="flex items-center gap-1 rounded-md border border-border/80 bg-elevated/70 px-2 py-0.5 text-xs font-medium text-foreground hover:bg-elevated transition-colors"
+                    title="Daily plan options"
+                  >
+                    <RotateCcw className="size-3 text-primary" />
+                    <span>Daily Plan</span>
+                  </button>
+                  {dailyPlanMenuOpen && (
+                    <div className="absolute right-0 top-full mt-1 z-30 w-56 rounded-xl border bg-popover p-1.5 shadow-xl text-xs space-y-0.5">
+                      <div className="px-2 py-1 text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                        Daily Planning
+                      </div>
+                      {availableYesterdayGoals.length > 0 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleFollowYesterdayPlan("all")}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-elevated text-foreground transition-colors"
+                          >
+                            <RotateCcw className="size-3.5 text-primary" />
+                            <span>Follow yesterday's plan ({totalYesterdayCount})</span>
+                          </button>
+                          {incompleteYesterdayCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleFollowYesterdayPlan("incomplete")}
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-elevated text-warning transition-colors"
+                            >
+                              <Check className="size-3.5" />
+                              <span>Carry over unfinished ({incompleteYesterdayCount})</span>
+                            </button>
+                          )}
+                        </>
+                      )}
+                      <button
+                        type="button"
+                        onClick={handleCreateNewPlan}
+                        className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-elevated text-foreground transition-colors"
+                      >
+                        <Plus className="size-3.5 text-primary" />
+                        <span>Start new plan (clear today)</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 {goals.length > 1 && (
                   <div className="relative">
                     <button
@@ -681,6 +803,52 @@ function Planning() {
               </div>
             }
           />
+
+          {/* New Day Banner in Planning */}
+          {isNewDayDetected && (
+            <div className="mb-3 rounded-xl border border-primary/30 bg-primary/10 p-2.5 text-xs space-y-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="size-4 text-primary shrink-0" />
+                <span className="font-semibold text-foreground">
+                  Every day goals are different:
+                </span>
+                <span className="text-muted-foreground truncate">
+                  Yesterday's plan is logged in History.
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {availableYesterdayGoals.length > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => handleFollowYesterdayPlan("all")}
+                      className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
+                    >
+                      <RotateCcw className="size-3" />
+                      <span>Follow Yesterday ({totalYesterdayCount})</span>
+                    </button>
+                    {incompleteYesterdayCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleFollowYesterdayPlan("incomplete")}
+                        className="flex items-center gap-1 rounded-md border border-warning/40 bg-warning/10 px-2 py-1 font-semibold text-warning hover:bg-warning/20 transition-colors"
+                      >
+                        <span>Carry Over Unfinished ({incompleteYesterdayCount})</span>
+                      </button>
+                    )}
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCreateNewPlan}
+                  className="flex items-center gap-1 rounded-md border bg-background px-2.5 py-1 font-semibold text-foreground hover:bg-elevated transition-colors"
+                >
+                  <Plus className="size-3 text-primary" />
+                  <span>Create New Plan</span>
+                </button>
+              </div>
+            </div>
+          )}
           <form onSubmit={addPlanGoal} className="mb-3 flex gap-2">
             <input
               value={newPlanTime}

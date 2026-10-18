@@ -12,6 +12,9 @@ import {
   getDefaultHistorySeed,
   isLegacyMockLog,
   sanitizeHistoryLogs,
+  getYesterdayPlanLog,
+  cloneGoalsForToday,
+  archivePlanToHistory,
   type DailyLog,
 } from "@/lib/daily-history";
 
@@ -133,6 +136,111 @@ describe("Daily History and Everyday Logs System", () => {
     expect(historyMap[dateKey].completionPct).toBe(100);
     expect(historyMap[dateKey].goalsDone).toBe(2);
     expect(historyMap[dateKey].notes).toBe("100% completion day");
+  });
+
+  it("preserves real user past logs by default in sanitizeHistoryLogs", () => {
+    const yesterdayKey = getYesterdayDateKey();
+    const todayKey = getTodayDateKey();
+
+    const userHistory: Record<string, DailyLog> = {
+      [yesterdayKey]: {
+        date: yesterdayKey,
+        updatedAt: Date.now() - 86400000,
+        goals: [{ id: "g1", text: "Gym workout", done: true }],
+        goalsDone: 1,
+        goalsTotal: 1,
+        completionPct: 100,
+        focusMinutes: 60,
+        focusSessions: [],
+      },
+      [todayKey]: {
+        date: todayKey,
+        updatedAt: Date.now(),
+        goals: [{ id: "g2", text: "Read book", done: false }],
+        goalsDone: 0,
+        goalsTotal: 1,
+        completionPct: 0,
+        focusMinutes: 0,
+        focusSessions: [],
+      },
+    };
+
+    const sanitized = sanitizeHistoryLogs(userHistory);
+    expect(sanitized[yesterdayKey]).toBeDefined();
+    expect(sanitized[yesterdayKey]?.goals[0]?.text).toBe("Gym workout");
+    expect(sanitized[todayKey]).toBeDefined();
+  });
+
+  it("correctly clones goals for today with cloneGoalsForToday", () => {
+    const pastGoals = [
+      { id: "old-1", text: "Morning run", done: true, time: "07:00" },
+      { id: "old-2", text: "Code review", done: false, time: "10:00" },
+      { id: "old-3", text: "Cook dinner", done: true },
+    ];
+
+    // Clone all
+    const allCloned = cloneGoalsForToday(pastGoals, { onlyIncomplete: false });
+    expect(allCloned.length).toBe(3);
+    expect(allCloned.every((g) => !g.done)).toBe(true);
+    expect(allCloned[0]!.id).not.toBe("old-1");
+    expect(allCloned[0]!.text).toBe("Morning run");
+    expect(allCloned[0]!.time).toBe("07:00");
+
+    // Clone incomplete only
+    const incompleteCloned = cloneGoalsForToday(pastGoals, { onlyIncomplete: true });
+    expect(incompleteCloned.length).toBe(1);
+    expect(incompleteCloned[0]!.text).toBe("Code review");
+    expect(incompleteCloned[0]!.done).toBe(false);
+  });
+
+  it("retrieves yesterday's or most recent past plan log with getYesterdayPlanLog", () => {
+    const yesterdayKey = getYesterdayDateKey();
+    const todayKey = getTodayDateKey();
+
+    const history: Record<string, DailyLog> = {
+      [yesterdayKey]: {
+        date: yesterdayKey,
+        updatedAt: Date.now(),
+        goals: [{ id: "y1", text: "Hit macros", done: true }],
+        goalsDone: 1,
+        goalsTotal: 1,
+        completionPct: 100,
+        focusMinutes: 45,
+        focusSessions: [],
+      },
+      [todayKey]: {
+        date: todayKey,
+        updatedAt: Date.now(),
+        goals: [],
+        goalsDone: 0,
+        goalsTotal: 0,
+        completionPct: 0,
+        focusMinutes: 0,
+        focusSessions: [],
+      },
+    };
+
+    const yLog = getYesterdayPlanLog(history);
+    expect(yLog).not.toBeNull();
+    expect(yLog?.date).toBe(yesterdayKey);
+    expect(yLog?.goals[0]?.text).toBe("Hit macros");
+  });
+
+  it("archives plan to history cleanly with archivePlanToHistory", () => {
+    const history: Record<string, DailyLog> = {};
+    const dateKey = "2026-10-17";
+    const goals = [
+      { id: "g1", text: "Study", done: true },
+      { id: "g2", text: "Write docs", done: false },
+    ];
+
+    const updated = archivePlanToHistory(dateKey, goals, history, { focusMinutes: 90, notes: "Good progress" });
+    expect(updated[dateKey]).toBeDefined();
+    expect(updated[dateKey]?.goalsTotal).toBe(2);
+    expect(updated[dateKey]?.goalsDone).toBe(1);
+    expect(updated[dateKey]?.completionPct).toBe(50);
+    expect(updated[dateKey]?.focusMinutes).toBe(90);
+    expect(updated[dateKey]?.notes).toBe("Good progress");
   });
 });
 
