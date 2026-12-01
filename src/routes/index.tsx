@@ -25,9 +25,13 @@ import {
   RotateCcw,
   BookOpen,
   Sparkles,
+  Shield,
 } from "lucide-react";
 import { Panel, SectionHeader, StatCard, ProgressBar, Tag, EmptyState } from "@/components/common/ui";
 import { useLocal } from "@/lib/use-local";
+import { useCds } from "@/lib/cds/cds-context";
+import { getRevisionBuckets } from "@/lib/cds/engine";
+import { getTodayIsoDate } from "@/lib/cds/syllabus-seed";
 import { pageHead } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 import {
@@ -1162,7 +1166,55 @@ function Dashboard() {
           </div>
         </Panel>
       </div>
+
+      {/* CDS Preparation Command Center Quick Card */}
+      <CdsSummaryCard />
     </div>
+  );
+}
+
+function CdsSummaryCard() {
+  const { state, metrics, timeline } = useCds();
+  const revBuckets = getRevisionBuckets(state.revisions, getTodayIsoDate());
+  const dueRevs = revBuckets.overdue.length + revBuckets.dueToday.length;
+
+  return (
+    <Panel className="border-primary/20 bg-card">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+            <Shield className="size-5" aria-hidden />
+          </span>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="font-semibold">CDS Preparation Command Center</h3>
+              <Tag tone="primary">{state.settings.entryPreference}</Tag>
+              <Tag tone="muted">
+                Day {timeline.dayNumber} of {timeline.totalDays}
+              </Tag>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              {timeline.currentPhase.title} · {metrics.completedUnits}/{metrics.totalUnits} syllabus units done ({metrics.completionPct}%) · {dueRevs} due revisions
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/cds/today"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium hover:bg-elevated"
+          >
+            Today&apos;s Study
+          </Link>
+          <Link
+            to="/cds"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground hover:bg-primary-hover"
+          >
+            Open CDS Dashboard <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      </div>
+    </Panel>
   );
 }
 

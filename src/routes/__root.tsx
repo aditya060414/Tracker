@@ -17,6 +17,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { Toaster } from "@/components/ui/sonner";
 import { purgeLegacyStaticData } from "@/lib/cleanup-static-data";
 import { AuthProvider } from "@/lib/auth-context";
+import { CdsProvider } from "@/lib/cds/cds-context";
 
 function NotFoundComponent() {
   return (
@@ -129,9 +130,11 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <AppLayout>
-            <Outlet />
-          </AppLayout>
+          <CdsProvider>
+            <AppLayout>
+              <Outlet />
+            </AppLayout>
+          </CdsProvider>
           <Toaster />
         </AuthProvider>
       </ThemeProvider>

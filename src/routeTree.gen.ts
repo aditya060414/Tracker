@@ -22,6 +22,14 @@ import { Route as PlanningRouteImport } from './routes/planning'
 import { Route as SchedulerRouteImport } from './routes/scheduler'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as WorkRouteImport } from './routes/work'
+import { Route as CdsIndexRouteImport } from './routes/cds/index'
+import { Route as CdsAnalyticsRouteImport } from './routes/cds/analytics'
+import { Route as CdsCurrentAffairsRouteImport } from './routes/cds/current-affairs'
+import { Route as CdsMocksRouteImport } from './routes/cds/mocks'
+import { Route as CdsPlannerRouteImport } from './routes/cds/planner'
+import { Route as CdsRevisionsRouteImport } from './routes/cds/revisions'
+import { Route as CdsSyllabusRouteImport } from './routes/cds/syllabus'
+import { Route as CdsTodayRouteImport } from './routes/cds/today'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -88,6 +96,46 @@ const WorkRoute = WorkRouteImport.update({
   path: '/work',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CdsIndexRoute = CdsIndexRouteImport.update({
+  id: '/cds/',
+  path: '/cds/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsAnalyticsRoute = CdsAnalyticsRouteImport.update({
+  id: '/cds/analytics',
+  path: '/cds/analytics',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsCurrentAffairsRoute = CdsCurrentAffairsRouteImport.update({
+  id: '/cds/current-affairs',
+  path: '/cds/current-affairs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsMocksRoute = CdsMocksRouteImport.update({
+  id: '/cds/mocks',
+  path: '/cds/mocks',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsPlannerRoute = CdsPlannerRouteImport.update({
+  id: '/cds/planner',
+  path: '/cds/planner',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsRevisionsRoute = CdsRevisionsRouteImport.update({
+  id: '/cds/revisions',
+  path: '/cds/revisions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsSyllabusRoute = CdsSyllabusRouteImport.update({
+  id: '/cds/syllabus',
+  path: '/cds/syllabus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CdsTodayRoute = CdsTodayRouteImport.update({
+  id: '/cds/today',
+  path: '/cds/today',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -103,6 +151,14 @@ export interface FileRoutesByFullPath {
   '/scheduler': typeof SchedulerRoute
   '/settings': typeof SettingsRoute
   '/work': typeof WorkRoute
+  '/cds/analytics': typeof CdsAnalyticsRoute
+  '/cds/current-affairs': typeof CdsCurrentAffairsRoute
+  '/cds/mocks': typeof CdsMocksRoute
+  '/cds/planner': typeof CdsPlannerRoute
+  '/cds/revisions': typeof CdsRevisionsRoute
+  '/cds/syllabus': typeof CdsSyllabusRoute
+  '/cds/today': typeof CdsTodayRoute
+  '/cds/': typeof CdsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -118,6 +174,14 @@ export interface FileRoutesByTo {
   '/scheduler': typeof SchedulerRoute
   '/settings': typeof SettingsRoute
   '/work': typeof WorkRoute
+  '/cds/analytics': typeof CdsAnalyticsRoute
+  '/cds/current-affairs': typeof CdsCurrentAffairsRoute
+  '/cds/mocks': typeof CdsMocksRoute
+  '/cds/planner': typeof CdsPlannerRoute
+  '/cds/revisions': typeof CdsRevisionsRoute
+  '/cds/syllabus': typeof CdsSyllabusRoute
+  '/cds/today': typeof CdsTodayRoute
+  '/cds': typeof CdsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -134,6 +198,14 @@ export interface FileRoutesById {
   '/scheduler': typeof SchedulerRoute
   '/settings': typeof SettingsRoute
   '/work': typeof WorkRoute
+  '/cds/analytics': typeof CdsAnalyticsRoute
+  '/cds/current-affairs': typeof CdsCurrentAffairsRoute
+  '/cds/mocks': typeof CdsMocksRoute
+  '/cds/planner': typeof CdsPlannerRoute
+  '/cds/revisions': typeof CdsRevisionsRoute
+  '/cds/syllabus': typeof CdsSyllabusRoute
+  '/cds/today': typeof CdsTodayRoute
+  '/cds/': typeof CdsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -151,6 +223,14 @@ export interface FileRouteTypes {
     | '/scheduler'
     | '/settings'
     | '/work'
+    | '/cds/analytics'
+    | '/cds/current-affairs'
+    | '/cds/mocks'
+    | '/cds/planner'
+    | '/cds/revisions'
+    | '/cds/syllabus'
+    | '/cds/today'
+    | '/cds/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -166,6 +246,14 @@ export interface FileRouteTypes {
     | '/scheduler'
     | '/settings'
     | '/work'
+    | '/cds/analytics'
+    | '/cds/current-affairs'
+    | '/cds/mocks'
+    | '/cds/planner'
+    | '/cds/revisions'
+    | '/cds/syllabus'
+    | '/cds/today'
+    | '/cds'
   id:
     | '__root__'
     | '/'
@@ -181,6 +269,14 @@ export interface FileRouteTypes {
     | '/scheduler'
     | '/settings'
     | '/work'
+    | '/cds/analytics'
+    | '/cds/current-affairs'
+    | '/cds/mocks'
+    | '/cds/planner'
+    | '/cds/revisions'
+    | '/cds/syllabus'
+    | '/cds/today'
+    | '/cds/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -197,6 +293,14 @@ export interface RootRouteChildren {
   SchedulerRoute: typeof SchedulerRoute
   SettingsRoute: typeof SettingsRoute
   WorkRoute: typeof WorkRoute
+  CdsAnalyticsRoute: typeof CdsAnalyticsRoute
+  CdsCurrentAffairsRoute: typeof CdsCurrentAffairsRoute
+  CdsMocksRoute: typeof CdsMocksRoute
+  CdsPlannerRoute: typeof CdsPlannerRoute
+  CdsRevisionsRoute: typeof CdsRevisionsRoute
+  CdsSyllabusRoute: typeof CdsSyllabusRoute
+  CdsTodayRoute: typeof CdsTodayRoute
+  CdsIndexRoute: typeof CdsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -292,6 +396,62 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cds/': {
+      id: '/cds/'
+      path: '/cds'
+      fullPath: '/cds/'
+      preLoaderRoute: typeof CdsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/analytics': {
+      id: '/cds/analytics'
+      path: '/cds/analytics'
+      fullPath: '/cds/analytics'
+      preLoaderRoute: typeof CdsAnalyticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/current-affairs': {
+      id: '/cds/current-affairs'
+      path: '/cds/current-affairs'
+      fullPath: '/cds/current-affairs'
+      preLoaderRoute: typeof CdsCurrentAffairsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/mocks': {
+      id: '/cds/mocks'
+      path: '/cds/mocks'
+      fullPath: '/cds/mocks'
+      preLoaderRoute: typeof CdsMocksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/planner': {
+      id: '/cds/planner'
+      path: '/cds/planner'
+      fullPath: '/cds/planner'
+      preLoaderRoute: typeof CdsPlannerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/revisions': {
+      id: '/cds/revisions'
+      path: '/cds/revisions'
+      fullPath: '/cds/revisions'
+      preLoaderRoute: typeof CdsRevisionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/syllabus': {
+      id: '/cds/syllabus'
+      path: '/cds/syllabus'
+      fullPath: '/cds/syllabus'
+      preLoaderRoute: typeof CdsSyllabusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cds/today': {
+      id: '/cds/today'
+      path: '/cds/today'
+      fullPath: '/cds/today'
+      preLoaderRoute: typeof CdsTodayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -309,6 +469,14 @@ const rootRouteChildren: RootRouteChildren = {
   SchedulerRoute: SchedulerRoute,
   SettingsRoute: SettingsRoute,
   WorkRoute: WorkRoute,
+  CdsAnalyticsRoute: CdsAnalyticsRoute,
+  CdsCurrentAffairsRoute: CdsCurrentAffairsRoute,
+  CdsMocksRoute: CdsMocksRoute,
+  CdsPlannerRoute: CdsPlannerRoute,
+  CdsRevisionsRoute: CdsRevisionsRoute,
+  CdsSyllabusRoute: CdsSyllabusRoute,
+  CdsTodayRoute: CdsTodayRoute,
+  CdsIndexRoute: CdsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -3,18 +3,42 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Dumbbell, HeartPulse, Briefcase, Wallet, Lightbulb, CalendarClock,
   Map, Trophy, Settings, Sun, Moon, Bell, Flame, Menu, X, PanelLeftClose, PanelLeftOpen,
-  User, LogIn, History,
+  User, LogIn, History, Shield, BookOpenCheck, Layers, CalendarRange, RotateCcw,
+  ClipboardCheck, Newspaper, BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { useLocal } from "@/lib/use-local";
 import { useAuth } from "@/lib/auth-context";
+import { useCds } from "@/lib/cds/cds-context";
+import { getRevisionBuckets } from "@/lib/cds/engine";
+import { getTodayIsoDate } from "@/lib/cds/syllabus-seed";
 import { Logo } from "@/components/common/Logo";
 
 export const APP_VERSION = "v0.1.0";
 
 type NavItem = {
-  to: "/" | "/history" | "/gym" | "/health" | "/work" | "/money-management" | "/ideas" | "/scheduler" | "/planning" | "/challenges" | "/settings" | "/login";
+  to:
+    | "/"
+    | "/history"
+    | "/cds"
+    | "/cds/today"
+    | "/cds/syllabus"
+    | "/cds/planner"
+    | "/cds/revisions"
+    | "/cds/mocks"
+    | "/cds/current-affairs"
+    | "/cds/analytics"
+    | "/gym"
+    | "/health"
+    | "/work"
+    | "/money-management"
+    | "/ideas"
+    | "/scheduler"
+    | "/planning"
+    | "/challenges"
+    | "/settings"
+    | "/login";
   label: string;
   icon: typeof LayoutDashboard;
   badge?: number;
@@ -25,6 +49,19 @@ const groups: { label: string; items: NavItem[] }[] = [
     items: [
       { to: "/", label: "Dashboard", icon: LayoutDashboard },
       { to: "/history", label: "Everyday History", icon: History },
+    ],
+  },
+  {
+    label: "CDS Preparation",
+    items: [
+      { to: "/cds", label: "CDS Preparation", icon: Shield },
+      { to: "/cds/today", label: "Today's Study", icon: BookOpenCheck },
+      { to: "/cds/syllabus", label: "CDS Syllabus", icon: Layers },
+      { to: "/cds/planner", label: "7-Month Planner", icon: CalendarRange },
+      { to: "/cds/revisions", label: "Revisions", icon: RotateCcw },
+      { to: "/cds/mocks", label: "Mock Tests", icon: ClipboardCheck },
+      { to: "/cds/current-affairs", label: "Current Affairs", icon: Newspaper },
+      { to: "/cds/analytics", label: "CDS Analytics", icon: BarChart3 },
     ],
   },
   {
@@ -73,6 +110,9 @@ function Nav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () =>
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [od] = useLocal<unknown[]>("sched-overdue", []);
   const overdueCount = od.length;
+  const { state: cdsState } = useCds();
+  const revBuckets = getRevisionBuckets(cdsState.revisions, getTodayIsoDate());
+  const dueRevCount = revBuckets.overdue.length + revBuckets.dueToday.length;
 
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4" aria-label="Main">
@@ -81,9 +121,17 @@ function Nav({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () =>
           {!collapsed && <p className="mb-2 px-3 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{g.label}</p>}
           <ul className="space-y-1">
             {g.items.map((item) => {
-              const active = item.to === "/" ? path === "/" : path.startsWith(item.to);
+              const active =
+                item.to === "/" || item.to === "/cds"
+                  ? path === item.to
+                  : path.startsWith(item.to);
               const Icon = item.icon;
-              const badge = item.to === "/scheduler" && overdueCount > 0 ? overdueCount : item.badge;
+              const badge =
+                item.to === "/scheduler" && overdueCount > 0
+                  ? overdueCount
+                  : item.to === "/cds/revisions" && dueRevCount > 0
+                    ? dueRevCount
+                    : item.badge;
               return (
                 <li key={item.to}>
                   <Link
@@ -134,7 +182,9 @@ export function AppLayout({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const path = useRouterState({ select: (s) => s.location.pathname });
   useEffect(() => setNow(new Date()), []);
-  const current = allItems.find((i) => (i.to === "/" ? path === "/" : path.startsWith(i.to)));
+  const current =
+    allItems.find((i) => i.to === path) ??
+    allItems.find((i) => (i.to === "/" || i.to === "/cds" ? path === i.to : path.startsWith(i.to)));
 
   const displayName = user?.name || profileName;
   const userInitial = displayName.trim() ? displayName.trim().charAt(0).toUpperCase() : "U";

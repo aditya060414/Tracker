@@ -14,6 +14,7 @@ import {
   migrateGuestChallenges,
 } from "../lib/mongodb";
 import { sanitizeHistoryLogs } from "../lib/daily-history";
+import { handleCdsApiRequest } from "./cds-api-handler";
 
 
 export async function handleApiRequest(req: Request): Promise<Response | null> {
@@ -36,6 +37,12 @@ export async function handleApiRequest(req: Request): Promise<Response | null> {
   }
 
   try {
+    // 0. CDS Preparation Module APIs
+    if (pathname.startsWith("/api/cds")) {
+      const cdsRes = await handleCdsApiRequest(req, url, corsHeaders);
+      if (cdsRes) return cdsRes;
+    }
+
     // 1. Health / status check
     if (pathname === "/api/status" && req.method === "GET") {
       const status = await checkMongoStatus();

@@ -85,14 +85,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Save all existing local data into this new user account in MongoDB
       await syncAllLocalDataToMongo(newUser.id);
 
-      // Migrate guest challenges
+      // Migrate guest challenges & CDS prep data
       const guestId = localStorage.getItem("lifeboard_guest_id");
       if (guestId && guestId !== newUser.id) {
-        await fetch("/api/challenges/migrate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guestId, authUserId: newUser.id }),
-        }).catch(() => {});
+        await Promise.all([
+          fetch("/api/challenges/migrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ guestId, authUserId: newUser.id }),
+          }).catch(() => {}),
+          fetch("/api/cds/migrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ guestId, authUserId: newUser.id }),
+          }).catch(() => {}),
+        ]);
       }
 
       // Notify all components of auth change
@@ -139,11 +146,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // 2. If user had guest items that don't exist remotely, upload them
       const guestId = localStorage.getItem("lifeboard_guest_id");
       if (guestId && guestId !== loggedUser.id) {
-        await fetch("/api/challenges/migrate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ guestId, authUserId: loggedUser.id }),
-        }).catch(() => {});
+        await Promise.all([
+          fetch("/api/challenges/migrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ guestId, authUserId: loggedUser.id }),
+          }).catch(() => {}),
+          fetch("/api/cds/migrate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ guestId, authUserId: loggedUser.id }),
+          }).catch(() => {}),
+        ]);
         await syncAllLocalDataToMongo(loggedUser.id);
       }
 
